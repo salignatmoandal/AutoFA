@@ -119,6 +119,19 @@ def test_calibration_cases_cover_each_mode_with_positives_and_near_misses(runtim
         assert len(near_misses) >= 1, code
 
 
+def test_each_documented_near_miss_is_routed_by_the_mode_it_resembles(runtime) -> None:
+    leaves = _by_code(runtime)
+    for case in _cases():
+        if case["kind"] != "near_miss":
+            continue
+        routes = {
+            match for item in leaves[case["confusable_with"]].exclude
+            for match in CODE_RE.findall(item)
+        }
+        # The judge reads only the definitions, so the rule that separates the pair must be there.
+        assert case["expected_code"] in routes, case["id"]
+
+
 class _ExpectedCodeJudge:
     """Answers each case's expected code; the test checks how the classifier attributes it."""
 
