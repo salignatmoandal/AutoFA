@@ -619,7 +619,7 @@
                       "The sandbox's total time limit ends a trajectory whose completed steps were each necessary and correct."
                     ],
                     "exclude": [
-                      "The model spends the time on repeated, unnecessary or looping actions; use the earliest model-side mode, such as TOOL-RF or OWN-SAT.",
+                      "The model spends the time repeating completed or unproductive actions without advancing, or looping after a recoverable tool anomaly; use CTX-ST or TOOL-RF.",
                       "A shorter, narrower or backgrounded command would fit the limit and the model does not adapt after a timeout; use LOC-RF.",
                       "A remote request times out; use EXT-SF."
                     ]

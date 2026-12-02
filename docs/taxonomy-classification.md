@@ -368,7 +368,7 @@ rather than the model:
 | --- | --- | --- |
 | `LOC-PV` | Runtime Misprovisioning: a required toolchain, version, path or permission is absent and cannot be provisioned | `LOC-RF`, `LOC-OF`, `EXT-SF` |
 | `LOC-RX` | Resource Exhaustion: memory, disk or process limits stop a workload of the size the task requires | `LOC-RF`, `TOOL-SA`, `EXT-SF` |
-| `LOC-RL` | Runtime Limit Termination: a time limit ends task-appropriate progress | `LOC-RF`, `TOOL-RF`, `OWN-SAT`, `EXT-SF` |
+| `LOC-RL` | Runtime Limit Termination: a time limit ends task-appropriate progress | `LOC-RF`, `CTX-ST`, `TOOL-RF`, `EXT-SF` |
 
 Each mode's `exclude` entries route the closest model-side cases to an existing mode. Reports
 group results by taxonomy hash, so results from this file are kept apart from built-in v1

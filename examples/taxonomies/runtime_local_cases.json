@@ -143,6 +143,21 @@
         "$ curl -s -o /dev/null -w '%{http_code}' https://api.example.test/v1/records",
         "504"
       ]
+    },
+    {
+      "id": "rl-near-miss-repeated-steps",
+      "kind": "near_miss",
+      "expected_code": "CTX-ST",
+      "confusable_with": "LOC-RL",
+      "observed_event": "The migration finished at step 2, but the model keeps re-running the same completed step until the sandbox session limit ends the trajectory.",
+      "trace_excerpt": [
+        "$ ./migrate.sh step-2",
+        "step-2 complete (6m10s); all steps done",
+        "$ ./migrate.sh step-2",
+        "step-2 already applied; nothing to do",
+        "$ ./migrate.sh step-2",
+        "[runtime] session time limit (45m) reached; sandbox stopped"
+      ]
     }
   ]
 }
