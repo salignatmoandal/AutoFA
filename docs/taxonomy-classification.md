@@ -359,6 +359,26 @@ issue. Maintainers agree to the proposal there before anyone opens a pull reques
 To try a mode before it is accepted, copy `taxonomy_v1.json`, add your mode and pass the file
 with `--taxonomy FILE`.
 
+[`examples/taxonomies/taxonomy_v1_runtime_local.json`](../examples/taxonomies/taxonomy_v1_runtime_local.json)
+is a worked example. It keeps every v1 mode unchanged and adds a candidate *runtime-side local
+failure* group under *Local environment — model*, whose fault side is the local environment
+rather than the model:
+
+| Code | Mode | Closest existing modes |
+| --- | --- | --- |
+| `LOC-PV` | Runtime Misprovisioning: a required toolchain, version, path or permission is absent and cannot be provisioned | `LOC-RF`, `LOC-OF`, `EXT-SF` |
+| `LOC-RX` | Resource Exhaustion: memory, disk or process limits stop a workload of the size the task requires | `LOC-RF`, `TOOL-SA`, `EXT-SF` |
+| `LOC-RL` | Runtime Limit Termination: a time limit ends task-appropriate progress | `LOC-RF`, `CTX-ST`, `TOOL-RF`, `EXT-SF` |
+
+Each mode's `exclude` entries route the closest model-side cases to an existing mode. Reports
+group results by taxonomy hash, so results from this file are kept apart from built-in v1
+results. Pass the same file when you rebuild the report, for example
+`autofa classify report results.jsonl --taxonomy examples/taxonomies/taxonomy_v1_runtime_local.json`;
+without it the hashes do not match and the report omits taxonomy definitions and fault-side
+labels. [`runtime_local_cases.json`](../examples/taxonomies/runtime_local_cases.json) holds
+synthetic positive cases and near misses for each mode; use them as a starting set when you
+compare judges on the candidate modes.
+
 ## Troubleshooting
 
 - **"raw source task does not match the rollout"**: the source data is

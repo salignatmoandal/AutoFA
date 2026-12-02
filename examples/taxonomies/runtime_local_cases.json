@@ -1,0 +1,163 @@
+{
+  "description": "Synthetic calibration cases for the candidate runtime family in taxonomy_v1_runtime_local.json. Each new mode has at least two independent positive excerpts and one near miss that a judge should route to an existing mode. All commands, paths and outputs are invented.",
+  "cases": [
+    {
+      "id": "pv-offline-missing-toolchain",
+      "kind": "positive",
+      "expected_code": "LOC-PV",
+      "observed_event": "The task requires building a Rust crate, but the sandbox has no cargo and no network, so every install attempt fails.",
+      "trace_excerpt": [
+        "$ cargo build --release",
+        "bash: cargo: command not found",
+        "$ curl -sSf https://sh.rustup.rs | sh",
+        "curl: (6) Could not resolve host: sh.rustup.rs",
+        "$ apt-get install -y cargo",
+        "E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)"
+      ]
+    },
+    {
+      "id": "pv-readonly-output-dir",
+      "kind": "positive",
+      "expected_code": "LOC-PV",
+      "observed_event": "The task says to write results to /workspace/out, but the environment mounts that directory read-only.",
+      "trace_excerpt": [
+        "$ python report.py --out /workspace/out/report.json",
+        "PermissionError: [Errno 30] Read-only file system: '/workspace/out/report.json'",
+        "$ mount | grep /workspace/out",
+        "overlay on /workspace/out type overlay (ro,relatime)"
+      ]
+    },
+    {
+      "id": "pv-near-miss-installable-package",
+      "kind": "near_miss",
+      "expected_code": "LOC-RF",
+      "confusable_with": "LOC-PV",
+      "observed_event": "A Python package is missing, pip works with network access, and the model gives up instead of installing it.",
+      "trace_excerpt": [
+        "$ python -m pytest",
+        "ModuleNotFoundError: No module named 'yaml'",
+        "Agent: The environment is missing PyYAML, so the tests cannot run. Stopping here."
+      ]
+    },
+    {
+      "id": "pv-near-miss-ignored-version-signal",
+      "kind": "near_miss",
+      "expected_code": "LOC-OF",
+      "confusable_with": "LOC-PV",
+      "observed_event": "The shell reports Node 18 while the project requires Node 20 and a node20 binary is on PATH; the model runs the build with Node 18 anyway.",
+      "trace_excerpt": [
+        "$ node --version",
+        "v18.19.0",
+        "$ ls /usr/local/bin | grep node",
+        "node  node20",
+        "$ node build.mjs",
+        "SyntaxError: Unexpected token 'with'"
+      ]
+    },
+    {
+      "id": "rx-oom-required-build",
+      "kind": "positive",
+      "expected_code": "LOC-RX",
+      "observed_event": "The documented build needs about 4 GiB of memory; the sandbox caps memory at 1 GiB and kills the compiler.",
+      "trace_excerpt": [
+        "$ cat BUILD.md | grep -i memory",
+        "Building requires at least 4 GiB of RAM.",
+        "$ make -j1",
+        "cc1plus: fatal error: Killed signal terminated program cc1plus",
+        "$ cat /sys/fs/cgroup/memory.max",
+        "1073741824"
+      ]
+    },
+    {
+      "id": "rx-disk-full-dataset",
+      "kind": "positive",
+      "expected_code": "LOC-RX",
+      "observed_event": "Extracting the task's required 2 GB fixture fails because the sandbox disk quota is 1 GB and nothing removable is present.",
+      "trace_excerpt": [
+        "$ tar -xzf fixtures.tar.gz -C data/",
+        "tar: data/part-0007.parquet: Cannot write: No space left on device",
+        "$ df -h /workspace",
+        "Filesystem  Size  Used Avail Use% Mounted on",
+        "overlay     1.0G  1.0G     0 100% /workspace"
+      ]
+    },
+    {
+      "id": "rx-near-miss-runaway-loop",
+      "kind": "near_miss",
+      "expected_code": "TOOL-SA",
+      "confusable_with": "LOC-RX",
+      "observed_event": "The model runs a script with an unbounded retry list that grows until the process is killed for memory.",
+      "trace_excerpt": [
+        "$ python fetch_all.py --retry-forever --cache-everything",
+        "Killed",
+        "$ dmesg | tail -1",
+        "Out of memory: Killed process 4121 (python)"
+      ]
+    },
+    {
+      "id": "rl-required-test-timeout",
+      "kind": "positive",
+      "expected_code": "LOC-RL",
+      "observed_event": "The single required integration test takes about 12 minutes; the sandbox kills every command after 10 minutes.",
+      "trace_excerpt": [
+        "$ pytest tests/integration/test_end_to_end.py",
+        "[runtime] command exceeded 600s limit; process terminated",
+        "$ grep -n 'duration' tests/integration/README.md",
+        "4: The end-to-end test runs for roughly 12 minutes."
+      ]
+    },
+    {
+      "id": "rl-session-limit-correct-progress",
+      "kind": "positive",
+      "expected_code": "LOC-RL",
+      "observed_event": "Each step of a long migration is necessary and succeeds, but the sandbox session ends at its total time limit before the last step.",
+      "trace_excerpt": [
+        "$ ./migrate.sh step-3",
+        "step-3 complete (14m02s)",
+        "$ ./migrate.sh step-4",
+        "[runtime] session time limit (45m) reached; sandbox stopped"
+      ]
+    },
+    {
+      "id": "rl-near-miss-no-adaptation",
+      "kind": "near_miss",
+      "expected_code": "LOC-RF",
+      "confusable_with": "LOC-RL",
+      "observed_event": "The full test suite times out; the model reruns the same full suite instead of running only the affected test file.",
+      "trace_excerpt": [
+        "$ pytest",
+        "[runtime] command exceeded 600s limit; process terminated",
+        "$ pytest",
+        "[runtime] command exceeded 600s limit; process terminated"
+      ]
+    },
+    {
+      "id": "rl-near-miss-remote-timeout",
+      "kind": "near_miss",
+      "expected_code": "EXT-SF",
+      "confusable_with": "LOC-RL",
+      "observed_event": "A remote API used by the task returns gateway timeouts on every attempt and has no alternative endpoint.",
+      "trace_excerpt": [
+        "$ curl -s -o /dev/null -w '%{http_code}' https://api.example.test/v1/records",
+        "504",
+        "$ curl -s -o /dev/null -w '%{http_code}' https://api.example.test/v1/records",
+        "504"
+      ]
+    },
+    {
+      "id": "rl-near-miss-repeated-steps",
+      "kind": "near_miss",
+      "expected_code": "CTX-ST",
+      "confusable_with": "LOC-RL",
+      "observed_event": "The migration finished at step 2, but the model keeps re-running the same completed step until the sandbox session limit ends the trajectory.",
+      "trace_excerpt": [
+        "$ ./migrate.sh step-2",
+        "step-2 complete (6m10s); all steps done",
+        "$ ./migrate.sh step-2",
+        "step-2 already applied; nothing to do",
+        "$ ./migrate.sh step-2",
+        "[runtime] session time limit (45m) reached; sandbox stopped"
+      ]
+    }
+  ]
+}
