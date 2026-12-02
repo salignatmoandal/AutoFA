@@ -359,6 +359,26 @@ issue. Maintainers agree to the proposal there before anyone opens a pull reques
 To try a mode before it is accepted, copy `taxonomy_v1.json`, add your mode and pass the file
 with `--taxonomy FILE`.
 
+[`examples/taxonomies/taxonomy_v1_grader_reliability.json`](../examples/taxonomies/taxonomy_v1_grader_reliability.json)
+is a worked example. It keeps every v1 mode unchanged and adds a candidate *unreliable grading*
+group under *Model — grader*, beside *Incorrect grading*. Existing grader modes assume that the
+grading procedure runs and checks the right outcome; these modes cover a procedure that does
+not:
+
+| Code | Mode | Closest existing modes |
+| --- | --- | --- |
+| `GRD-NDT` | Nondeterministic Verdict: the same submission gets different verdicts, or the verdict depends on timing, test order or randomness | `GRD-REF`, `OWN-IF`, `EXT-SF` |
+| `GRD-EXE` | Grader Execution Failure: the grader crashes, times out or cannot start, so the submission is never evaluated | `GRD-REF`, `OWN-SAT`, `OWN-IF`, `LOC-RF` |
+| `GRD-CHK` | Wrong Check: the grader checks an artifact or criterion that neither the task nor its rubric asks for | `OWN-IGM`, `GRD-REF`, `GRD-EQV`, `GRD-SG` |
+
+Each mode's `exclude` entries route the closest cases to an existing mode. Reports group
+results by taxonomy hash, so results from this file are kept apart from built-in v1 results.
+Pass the same file when you rebuild the report, for example
+`autofa classify report results.jsonl --taxonomy examples/taxonomies/taxonomy_v1_grader_reliability.json`;
+without it the hashes do not match and the report omits taxonomy definitions and fault-side
+labels. [`grader_reliability_cases.json`](../examples/taxonomies/grader_reliability_cases.json)
+holds synthetic positive cases and near misses for each mode.
+
 ## Troubleshooting
 
 - **"raw source task does not match the rollout"**: the source data is
